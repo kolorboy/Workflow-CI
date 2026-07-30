@@ -1,0 +1,45 @@
+name: MSML Workflow CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  train-model:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: MLProject
+
+    steps:
+      - name: Run actions/checkout@v3
+        uses: actions/checkout@v3
+
+      - name: Set up Python 3.12.7
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.7"
+
+      - name: Check Env
+        run: |
+          python --version
+          pip --version
+
+      - name: Install dependencies
+        run: |
+          pip install mlflow==2.19.0 pandas==2.2.3 numpy==1.26.4 scikit-learn==1.5.2
+
+      - name: Run mlflow project
+        run: |
+          mlflow run . --env-manager=local
+
+      - name: Get latest MLflow run_id
+        run: |
+          RUN_ID=$(python -c "
+          import mlflow
+          runs = mlflow.search_runs(experiment_ids=['0'])
+          print(runs.sort_values('start_time', ascending=False).iloc[0]['run_id'])
+          ")
+          echo "Latest MLflow run_id: $RUN_ID"
+          echo "MLFLOW_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
